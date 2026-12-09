@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#6d6af0">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Travel Cost Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#050505;--card:#111113;--ink:#e6e6ee;--mute:#9a9aaa;--line:#26262e;--acc:#6d6af0;--acc2:#b184f5;--ok:#45c48a;--bad:#ff6b6b;--soft:#1b1b26;--grad:linear-gradient(135deg,#0b0b14,#1d1540)}
+*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}.card,.grid>div{min-width:0}html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+header{background:var(--grad);color:#fff;padding:28px 20px 56px}
+header h1{margin:0;font-size:1.7rem}header p{margin:4px 0 0;opacity:.85}
+main{max-width:980px;margin:-36px auto 40px;padding:0 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+h2{margin:0 0 12px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:.78rem;color:var(--mute);display:block;margin-bottom:3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid var(--acc)}
+button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--acc);color:#fff}
+button:disabled{opacity:.6;cursor:wait}
+button.alt{background:var(--soft);color:#a9a7ff}button.del{background:transparent;color:var(--bad);padding:4px 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{padding:14px;border-radius:14px;background:var(--soft)}.stat small{color:var(--mute)}.stat b{display:block;font-size:1.3rem}
+.bar{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .4s}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:640px}
+th,td{padding:6px 5px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:.75rem;text-transform:uppercase}
+td input,td select{padding:6px}
+td select{min-width:112px} /* FIX: hindi na putol ang dropdown */
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.tag{font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--soft);color:#a9a7ff}
+[hidden]{display:none!important}
+#gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--grad);overflow:auto}
+#gate .box{background:var(--card);border-radius:20px;padding:28px 24px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#gate h2{font-size:1.4rem;margin:0 0 6px}#gate p{color:var(--mute);margin:0 0 18px;font-size:.92rem}
+#gate .tabs{display:flex;gap:8px;margin-bottom:12px}#gate .tabs button{flex:1}
+#gate input{margin-bottom:10px}#gate .go{width:100%}
+#gate small{display:block;margin-top:10px;color:var(--mute)}#gate small#gateMsg{color:var(--bad);min-height:1em}#gate .note{font-size:.72rem}
+#gate .show{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--mute);margin:0 0 12px;text-align:left;cursor:pointer}
+#gate .show input{width:auto;margin:0}
+#who{margin-top:10px;font-size:.85rem}#who button{margin-left:8px;padding:3px 10px;font-size:.8rem;background:rgba(255,255,255,.2)}
+</style>
+</head>
+<body>
+<div id="gate"><div class="box">
+<div style="font-size:2.2rem">✈️</div><h2>Travel Cost Estimator</h2>
+<p>Sign in to open your trips and saved scenarios.</p>
+<div class="tabs"><button id="tabIn" onclick="setMode('in')">Sign in</button><button id="tabUp" class="alt" onclick="setMode('up')">Sign up</button></div>
+<div onkeydown="if(event.key==='Enter')submitAuth()">
+<input id="au" type="email" placeholder="Email" autocomplete="email" maxlength="80">
+<input id="ap" type="password" placeholder="Password" autocomplete="current-password">
+<input id="ap2" type="password" placeholder="Confirm password" autocomplete="new-password" hidden>
+<label class="show"><input type="checkbox" id="showPw" onchange="togglePw()"> Show password</label>
+<button class="go" id="goBtn" onclick="submitAuth()">Sign in</button></div>
+<small id="gateMsg"></small>
+<small class="note">Your account and scenarios are saved online, so you can open them on any device.</small>
+</div></div>
+
+<header><h1>✈️ Travel Cost Estimator</h1><p>Plan your trip costs before you go.</p><div id="who"></div></header>
+<main id="app" hidden>
+<section class="card"><h2>Trip details</h2><div class="grid">
+<div><label>Trip name</label><input id="name" value="Baguio Getaway"></div>
+<div><label>Number of travelers</label><input id="trav" type="number" min="1" value="2"></div>
+<div><label>Number of days</label><input id="days" type="number" min="1" value="3"></div>
+<div><label>Total budget (₱)</label><input id="budget" type="number" min="0" value="15000"></div>
+<div><label>Foreign currency code</label><input id="fcode" value="USD" maxlength="4"></div>
+<div><label>Rate: 1 foreign = ₱ ?</label><input id="rate" type="number" min="0" step="0.01" value="58"></div>
+</div></section>
+<section class="card"><h2>Summary</h2><div class="stats" id="stats"></div>
+<div class="bar"><i id="bar"></i></div><small id="barTxt" class="mute"></small></section>
+<section class="card"><h2>Expenses</h2>
+<div class="scroll"><table><thead><tr><th>Day</th><th>Category</th><th>Description</th><th>Planned</th><th>Actual</th><th>Currency</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row" style="margin-top:12px"><button onclick="addItem()">+ Add expense</button></div></section>
+<section class="card"><h2>Per-day summary (₱)</h2><div class="scroll"><table id="perday"></table></div></section>
+<section class="card"><h2>Scenarios</h2>
+<div class="row"><div><label>Scenario name</label><input id="sname" placeholder="e.g. Budget version"></div>
+<button onclick="saveScn()">Save scenario</button><button class="alt" onclick="copyReport()">Copy report</button><button class="alt" onclick="downloadCSV()">Download CSV</button></div>
+<div class="scroll" style="margin-top:12px"><table id="scn"></table></div><small id="msg" class="mute"></small></section>
+</main>
+<script>
+/* ====== Supabase project mo (Project Settings > API) ====== */
+const SUPABASE_URL="https://jzzaenfhieuiqnktynoq.supabase.co";
+const SUPABASE_KEY="sb_publishable_iLuV0vaZ6NMWZjfnYRTxAg_nNYostV1";
+/* ========================================================== */
+
+const CATS=["Transport","Accommodation","Food","Other"];
+let items=[{day:1,cat:"Transport",desc:"Bus roundtrip",planned:3000,actual:3200,cur:"H"},
+{day:1,cat:"Accommodation",desc:"Hotel (2 nights)",planned:5000,actual:0,cur:"H"},
+{day:2,cat:"Food",desc:"Meals",planned:2500,actual:0,cur:"H"},
+{day:3,cat:"Other",desc:"Souvenirs",planned:15,actual:0,cur:"F"}];
+let scenarios=[],curUser=null,mode="in";
+const $=id=>document.getElementById(id);
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+/* FIX: "-₱8,170.00" na ang format, hindi "₱-8,170.00" */
+const peso=n=>(n<0?"-":"")+"₱"+Math.abs(n).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const fx=()=>$("fcode").value.trim().toUpperCase()||"FX";
+
+const configured=!SUPABASE_URL.startsWith("YOUR_")&&!SUPABASE_KEY.startsWith("YOUR_");
+const sb=configured&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+
+/* ---- calculation ---- */
+function summarize(d){
+ const trav=Math.max(1,Math.floor(+d.trav)||1),days=Math.max(1,Math.floor(+d.days)||1),budget=Math.max(0,+d.budget||0),rate=Math.max(0,+d.rate||0);
+ const rows=(d.items||[]).map(i=>{const m=i.cur==="F"?rate:1;return{day:Math.max(1,Math.floor(i.day)||1),cat:i.cat,p:i.planned*m,a:i.actual*m}});
+ const p=rows.reduce((s,r)=>s+r.p,0),a=rows.reduce((s,r)=>s+r.a,0);
+ /* FIX: planned lang ng mga item na may actual na ang ikinukumpara sa actual */
+ const pDone=rows.filter(r=>r.a>0).reduce((s,r)=>s+r.p,0);
+ const last=Math.max(days,...rows.map(r=>r.day)),byDay=[];
+ for(let n=1;n<=last;n++){const x=rows.filter(r=>r.day===n);
+  byDay.push({day:n,cats:Object.fromEntries(CATS.map(c=>[c,x.filter(r=>r.cat===c).reduce((s,r)=>s+r.p,0)])),p:x.reduce((s,r)=>s+r.p,0),a:x.reduce((s,r)=>s+r.a,0)})}
+ return{trav,days,budget,rate,p,a,rp:budget-p,ra:budget-a,diff:a-pDone,pct:budget?p/budget*100:0,byDay};
+}
+const form=()=>({name:$("name").value,trav:$("trav").value,days:$("days").value,budget:$("budget").value,fcode:$("fcode").value,rate:$("rate").value,items});
+
+/* FIX: oninput na (hindi onchange) para agad mag-update habang nagta-type */
+function renderRows(){
+ $("rows").innerHTML=items.map((it,i)=>`<tr>
+ <td><input type="number" min="1" value="${it.day}" style="width:64px" oninput="upd(${i},'day',this.value)"></td>
+ <td><select onchange="upd(${i},'cat',this.value)">${CATS.map(c=>`<option${c===it.cat?" selected":""}>${c}</option>`).join("")}</select></td>
+ <td><input value="${esc(it.desc)}" oninput="upd(${i},'desc',this.value)"></td>
+ <td><input type="number" min="0" value="${it.planned}" oninput="upd(${i},'planned',this.value)"></td>
+ <td><input type="number" min="0" value="${it.actual}" oninput="upd(${i},'actual',this.value)"></td>
+ <td><select onchange="upd(${i},'cur',this.value)"><option value="H"${it.cur==="H"?" selected":""}>₱ PHP</option><option value="F"${it.cur==="F"?" selected":""}>${esc(fx())}</option></select></td>
+ <td><button class="del" onclick="rm(${i})">✕</button></td></tr>`).join("");
+}
+function addItem(){items.push({day:1,cat:"Food",desc:"",planned:0,actual:0,cur:"H"});renderRows();render()}
+function rm(i){items.splice(i,1);renderRows();render()}
+function upd(i,k,v){items[i][k]=(k==="desc"||k==="cat"||k==="cur")?v:Math.max(0,parseFloat(v)||0);render()}
+
+function render(){
+ const r=summarize(form());
+ $("stats").innerHTML=`
+ <div class="stat"><small>Planned total</small><b>${peso(r.p)}</b></div>
+ <div class="stat"><small>Actual total</small><b>${peso(r.a)}</b></div>
+ <div class="stat"><small>Remaining budget (planned)</small><b class="${r.rp>=0?"ok":"bad"}">${peso(r.rp)}</b></div>
+ <div class="stat"><small>Remaining budget (actual)</small><b class="${r.ra>=0?"ok":"bad"}">${peso(r.ra)}</b></div>
+ <div class="stat"><small>Per person (planned)</small><b>${peso(r.p/r.trav)}</b></div>
+ <div class="stat"><small>Per day (planned)</small><b>${peso(r.p/r.days)}</b></div>
+ <div class="stat"><small>Actual vs planned (items with actual)</small><b class="${r.diff<=0?"ok":"bad"}">${r.diff>0?"+":""}${peso(r.diff)}</b></div>`;
+ $("bar").style.width=Math.min(100,r.pct)+"%";
+ $("barTxt").textContent=r.budget?`${r.pct.toFixed(1)}% of budget planned${r.p>r.budget?" — over budget!":""}`:"Enter a budget.";
+ let h="<thead><tr><th>Day</th>"+CATS.map(c=>`<th>${c}</th>`).join("")+"<th>Planned</th><th>Actual</th></tr></thead><tbody>";
+ r.byDay.forEach(d=>{h+=`<tr><td><span class="tag">Day ${d.day}</span></td>`+CATS.map(c=>`<td>${peso(d.cats[c])}</td>`).join("")+`<td><b>${peso(d.p)}</b></td><td>${peso(d.a)}</td></tr>`});
+ $("perday").innerHTML=h+"</tbody>";
+ let s="<thead><tr><th>Scenario</th><th>Travelers</th><th>Planned</th><th>Actual</th><th>Vs budget</th><th></th></tr></thead><tbody>";
+ s+=scenarios.length?scenarios.map((c,i)=>{const q=summarize(c);return`<tr><td>${esc(c.sname)}</td><td>${q.trav}</td><td>${peso(q.p)}</td><td>${peso(q.a)}</td><td class="${q.rp>=0?"ok":"bad"}">${peso(q.rp)}</td><td><button class="alt" onclick="openScn(${i})">Open</button><button class="del" onclick="delScn(${i})">✕</button></td></tr>`}).join(""):`<tr><td colspan="6" class="mute">No saved scenarios yet. Save the current plan to compare versions.</td></tr>`;
+ $("scn").innerHTML=s+"</tbody>";
+}
+
+/* ---- login (Supabase Auth) ---- */
+function togglePw(){const t=$("showPw").checked?"text":"password";$("ap").type=t;$("ap2").type=t}
+function setMode(m){mode=m;$("tabIn").className=m==="in"?"":"alt";$("tabUp").className=m==="up"?"":"alt";
+ $("ap2").hidden=m!=="up";$("goBtn").textContent=m==="up"?"Create account":"Sign in";
+ $("ap").autocomplete=m==="up"?"new-password":"current-password";$("gateMsg").textContent=""}
+async function submitAuth(){
+ const msg=$("gateMsg"),btn=$("goBtn"),email=$("au").value.trim(),pw=$("ap").value;msg.textContent="";
+ if(!sb){msg.textContent="Add your Supabase URL and key in the code first.";return}
+ if(!email||!pw){msg.textContent="Enter your email and password.";return}
+ if(mode==="up"){
+  if(pw.length<6){msg.textContent="Password must be at least 6 characters.";return}
+  if(pw!==$("ap2").value){msg.textContent="Passwords don’t match.";return}}
+ btn.disabled=true;
+ try{
+  if(mode==="up"){
+   const{data,error}=await sb.auth.signUp({email,password:pw});
+   if(error){msg.textContent=error.message;return}
+   if(data.session)await enter(data.user);
+   else msg.textContent="Account created. Check your email to confirm, then sign in."
+  }else{
+   const{data,error}=await sb.auth.signInWithPassword({email,password:pw});
+   if(error){msg.textContent=error.message;return}
+   await enter(data.user)}
+ }catch(e){msg.textContent="Something went wrong. Check your connection and try again."}
+ finally{btn.disabled=false}}
+async function enter(user){
+ curUser=user.id;
+ $("who").innerHTML="";$("who").append("Signed in as "+user.email);
+ const b=document.createElement("button");b.textContent="Log out";b.onclick=logout;$("who").append(b);
+ $("au").value=$("ap").value=$("ap2").value="";
+ $("app").hidden=false;$("gate").hidden=true;renderRows();
+ await loadScn();render()}
+async function logout(){try{await sb.auth.signOut()}catch(e){}
+ curUser=null;scenarios=[];$("app").hidden=true;$("gate").hidden=false;$("who").textContent="";setMode("in")}
+
+/* ---- scenarios (Supabase table "scenarios") ---- */
+async function loadScn(){
+ const{data,error}=await sb.from("scenarios").select("id,sname,data").order("created_at",{ascending:true});
+ if(error){$("msg").textContent="Couldn’t load scenarios: "+error.message;scenarios=[];return}
+ scenarios=data.map(r=>({...r.data,id:r.id,sname:r.sname}))}
+async function saveScn(){
+ const n=$("sname").value.trim()||"Scenario "+(scenarios.length+1);
+ const snap=JSON.parse(JSON.stringify(form()));
+ const{data,error}=await sb.from("scenarios").insert({sname:n,data:snap}).select("id").single();
+ if(error){$("msg").textContent="Couldn’t save: "+error.message;return}
+ scenarios.push({...snap,id:data.id,sname:n});
+ $("sname").value="";render();$("msg").textContent="Saved: "+n}
+function openScn(i){const c=scenarios[i];
+ ["name","trav","days","budget","rate","fcode"].forEach(k=>$(k).value=c[k]);
+ items=JSON.parse(JSON.stringify(c.items));renderRows();render();window.scrollTo({top:0,behavior:"smooth"})}
+async function delScn(i){
+ const{error}=await sb.from("scenarios").delete().eq("id",scenarios[i].id);
+ if(error){$("msg").textContent="Couldn’t delete: "+error.message;return}
+ scenarios.splice(i,1);render()}
+
+/* ---- reports ---- */
+function copyReport(){const r=summarize(form());
+ let t=`TRAVEL COST REPORT: ${$("name").value}\nTravelers: ${r.trav} | Days: ${r.days}\nBudget: ${peso(r.budget)}\nPlanned: ${peso(r.p)} | Actual: ${peso(r.a)}\nRemaining (planned): ${peso(r.rp)}\nRemaining (actual): ${peso(r.ra)}\n\nExpenses:\n`;
+ items.forEach(i=>{const m=i.cur==="F"?r.rate:1;t+=`Day ${i.day} - ${i.cat} - ${i.desc||"(no description)"}: planned ${peso(i.planned*m)}, actual ${peso(i.actual*m)}\n`});
+ try{navigator.clipboard.writeText(t).then(()=>$("msg").textContent="Report copied!",()=>$("msg").textContent="Couldn’t copy; please select the text manually.")}catch(e){$("msg").textContent="Copying isn’t supported in this browser."}}
+function downloadCSV(){
+ const r=summarize(form());
+ const rows=[["Trip",$("name").value],["Travelers",r.trav],["Days",r.days],["Budget (PHP)",r.budget],["Planned (PHP)",r.p],["Actual (PHP)",r.a],[],["Day","Category","Description","Planned","Actual","Currency"]];
+ items.forEach(i=>rows.push([i.day,i.cat,i.desc,i.planned,i.actual,i.cur==="F"?fx():"PHP"]));
+ const csv=rows.map(x=>x.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="trip.csv";a.click()}
+["name","trav","days","budget","rate"].forEach(id=>$(id).addEventListener("input",render));
+$("fcode").addEventListener("change",()=>{renderRows();render()});
+
+(async function init(){
+ setMode("in");
+ if(!sb){$("gateMsg").textContent=configured?"Couldn’t load Supabase. Check your connection.":"Set SUPABASE_URL and SUPABASE_KEY in the code.";return}
+ try{const{data}=await sb.auth.getSession();if(data.session)await enter(data.session.user)}catch(e){}
+})();
+
+/* ---- PWA ---- */
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}))}
+</script>
+</body>
+</html>
